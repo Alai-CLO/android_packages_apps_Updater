@@ -9,11 +9,6 @@ data class DeviceMetadata(
     val maintainer: String? = null,
     val device: String? = null,
     val forum: String? = null,
-    val telegram: String = DEFAULT_TELEGRAM,
-    val paypal: String = DEFAULT_PAYPAL,
-) {
-    companion object {
-        const val DEFAULT_TELEGRAM = "https://t.me/lunaris_hub"
-        const val DEFAULT_PAYPAL = "https://paypal.me/ghosuto007"
-    }
-}
+    val telegram: String = "",
+    val paypal: String = "",
+)

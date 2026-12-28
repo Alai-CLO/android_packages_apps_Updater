@@ -341,7 +341,6 @@ private fun UpdatesActionPane(
         ) {
             DeviceInfoActionButtons()
         }
-        DeviceLinksRow(metadata = metadata)
         UpdatesFooter(
             onLocalUpdateClick = onLocalUpdateClick,
             onPreferencesClick = onPreferencesClick,

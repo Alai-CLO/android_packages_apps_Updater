@@ -196,17 +196,13 @@
     <string name="local_update_name">Local update</string>
 
     <!-- Updater -->
-    <string name="updater_link_telegram">Telegram</string>
-    <string name="updater_link_donate">Donate</string>
-    <string name="updater_link_forum">Forum</string>
     <string name="updater_build_unofficial">Unofficial</string>
-    <string name="updater_maintainer_by">by <xliff:g id="maintainer" example="Ghosuto">%1$s</xliff:g></string>
+    <string name="updater_maintainer_by">by <xliff:g id="maintainer" example="Maintainer">%1$s</xliff:g></string>
     <string name="navigate_back">Back</string>
     <string name="updater_installed_version">Installed version</string>
     <string name="updater_updates">Updates</string>
     <string name="updater_updates_summary">Keep your device up to date.</string>
     <string name="updater_tools">Manage updates</string>
-    <string name="updater_community">Community</string>
     <string name="updater_available_builds">Available builds</string>
     <string name="updater_preferences_title">Update preferences</string>
     <string name="updater_preferences_description">Choose how your device checks for and installs updates.</string>

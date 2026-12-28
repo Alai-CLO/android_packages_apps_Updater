@@ -5,24 +5,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package org.lineageos.updater.deviceinfo
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,17 +27,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.settingslib.spa.debug.UiModePreviews
 import org.lineageos.updater.R
-import org.lineageos.updater.ui.UpdaterEmblem
 import org.lineageos.updater.ui.UpdaterTheme
+import org.lineageos.updater.ui.updaterCardBorder
+import org.lineageos.updater.ui.updaterCardColor
+import org.lineageos.updater.ui.updaterChipColor
 
+/**
+ * Open Stage hero for System Updater:
+ * - Bare emblem, "Alai CLO v1.1" display title, device/channel line, compact spec row
+ *   and monochrome status tag resting directly on the canvas with no outer card box.
+ */
 @Composable
 fun UpdaterCard(
     buildVersion: String,
@@ -52,115 +62,141 @@ fun UpdaterCard(
     device: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
+    val versionLabel =
+        if (buildVersion.startsWith("v", ignoreCase = true) ||
+            buildVersion.any(Char::isLetter)
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    stringResource(R.string.brand_name),
-                    modifier = Modifier.fillMaxWidth().semantics { heading() },
-                    style = MaterialTheme.typography.displayMediumEmphasized,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            stringResource(R.string.updater_installed_version),
-                            style = MaterialTheme.typography.labelLargeEmphasized,
-                        )
-                        Text(buildVersion, style = MaterialTheme.typography.headlineSmallEmphasized)
-                        Text(
-                            if (!maintainer.isNullOrBlank())
-                                stringResource(R.string.updater_maintainer_by, maintainer)
-                            else stringResource(R.string.updater_build_unofficial),
-                            style = MaterialTheme.typography.bodyMediumEmphasized,
-                        )
-                    }
-                    UpdaterEmblem(
-                        Icons.Rounded.SystemUpdate,
-                        Modifier.size(56.dp),
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                    )
-                }
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = colors.surface.copy(alpha = 0.65f),
-                    contentColor = colors.onSurface,
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(16.dp).semantics(
-                            mergeDescendants = true
-                        ) {},
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Rounded.PhoneAndroid, null)
-                        Column(
-                            Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            if (!device.isNullOrBlank()) {
-                                Text(device, style = MaterialTheme.typography.titleMediumEmphasized)
-                            }
-                            Text(
-                                stringResource(R.string.header_android_version, androidVersion),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
+            buildVersion
+        } else {
+            "v$buildVersion"
         }
-        Row(
-            Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val statusLabel =
+        if (!maintainer.isNullOrBlank()) {
+            stringResource(R.string.updater_maintainer_by, maintainer)
+        } else {
+            stringResource(R.string.updater_build_unofficial)
+        }
+    val emblemShape = RoundedCornerShape(16.dp)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(emblemShape)
+                .background(updaterCardColor())
+                .border(1.dp, colors.outlineVariant, emblemShape),
+            contentAlignment = Alignment.Center,
         ) {
-            BuildDetail(
-                stringResource(R.string.build_date),
-                buildDate,
-                Icons.Rounded.CalendarToday,
-                Modifier.weight(1f),
+            Icon(
+                painter = painterResource(R.drawable.ic_alai_logo),
+                contentDescription = null,
+                tint = colors.onSurface,
+                modifier = Modifier.size(26.dp),
             )
-            BuildDetail(
-                stringResource(R.string.security_update),
-                securityPatch,
-                Icons.Rounded.Security,
-                Modifier.weight(1f),
-            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "${stringResource(R.string.brand_name)} $versionLabel",
+            modifier = Modifier.semantics { heading() },
+            fontSize = 30.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-1.0).sp,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = buildString {
+                if (!device.isNullOrBlank()) {
+                    append(device)
+                    append(" · ")
+                }
+                append(statusLabel)
+            },
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+            ),
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            modifier = Modifier.padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SpecText(stringResource(R.string.header_android_version, androidVersion))
+            SpecDot()
+            SpecText(securityPatch)
+            SpecDot()
+            SpecText(buildDate)
+        }
+        Spacer(Modifier.height(6.dp))
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = updaterChipColor(),
+            contentColor = colors.onSurface,
+            border = updaterCardBorder(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(colors.onSurface.copy(alpha = 0.8f)),
+                )
+                Text(
+                    text = "UP TO DATE",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.9.sp,
+                    ),
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun BuildDetail(label: String, value: String, icon: ImageVector, modifier: Modifier) {
-    Surface(
-        modifier.fillMaxHeight(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceBright,
-    ) {
-        Column(
-            Modifier.padding(20.dp).semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(value, style = MaterialTheme.typography.titleMediumEmphasized)
-        }
-    }
+private fun SpecText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun SpecDot() {
+    Box(
+        modifier = Modifier
+            .size(3.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
+    )
 }
 
 @UiModePreviews
@@ -169,12 +205,12 @@ private fun BuildDetail(label: String, value: String, icon: ImageVector, modifie
 private fun UpdaterCardPreview() {
     UpdaterTheme {
         UpdaterCard(
-            "3.12",
-            "16",
-            "Oct 20",
-            "Oct 2026",
-            maintainer = "GhostRX89",
-            device = "Nothing Phone (2)",
+            "1.1",
+            "17",
+            "Dec 29",
+            "Dec 2026",
+            maintainer = "Official",
+            device = "OnePlus Nord 4",
         )
     }
 }

@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Refresh
@@ -33,7 +35,7 @@ import androidx.compose.material.icons.rounded.SyncProblem
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +60,8 @@ import java.util.Date
 import kotlinx.coroutines.delay
 import org.lineageos.updater.R
 import org.lineageos.updater.ui.UpdaterEmblem
+import org.lineageos.updater.ui.updaterCardBorder
+import org.lineageos.updater.ui.updaterCardColor
 
 private const val MIN_CHECKING_DURATION_MILLIS = 2_000L
 
@@ -103,19 +107,20 @@ fun UpdatesCheck(
     val motionScheme = MaterialTheme.motionScheme
     val containerColor by
         animateColorAsState(
-            if (isError) colors.errorContainer else colors.surfaceContainer,
+            if (isError) colors.errorContainer else updaterCardColor(),
             motionScheme.fastEffectsSpec(),
             label = "check status color",
         )
     Surface(
         modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = RoundedCornerShape(14.dp),
         color = containerColor,
         contentColor = if (isError) colors.onErrorContainer else colors.onSurface,
+        border = if (isError) null else updaterCardBorder(),
     ) {
         Column(
-            Modifier.animateContentSize(motionScheme.defaultSpatialSpec()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            Modifier.animateContentSize(motionScheme.defaultSpatialSpec()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AnimatedContent(
                 targetState = state,
@@ -140,11 +145,15 @@ fun UpdatesCheck(
                         }
                     )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (displayedState == UpdatesCheckState.Checking) {
-                        ContainedLoadingIndicator(Modifier.size(56.dp))
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(40.dp).padding(4.dp),
+                            color = colors.primary,
+                            strokeWidth = 3.dp,
+                        )
                     } else {
                         UpdaterEmblem(
                             icon =
@@ -153,23 +162,23 @@ fun UpdatesCheck(
                                     UpdatesCheckState.Error -> Icons.Rounded.SyncProblem
                                     else -> Icons.Rounded.SystemUpdate
                                 },
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(36.dp),
                             containerColor =
                                 if (statusIsError) colors.error else colors.primaryContainer,
                             contentColor =
                                 if (statusIsError) colors.onError else colors.onPrimaryContainer,
                         )
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             title,
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            style = MaterialTheme.typography.titleLargeEmphasized,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                         )
                         if (displayedState == UpdatesCheckState.Idle) {
                             Text(
                                 stringResource(R.string.updater_updates_summary),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
                             )
                         }
@@ -179,18 +188,20 @@ fun UpdatesCheck(
             if (model.canCheckForUpdates && !isChecking) {
                 Button(
                     onClick = onCheckClick,
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .heightIn(min = ButtonDefaults.MediumContainerHeight),
-                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                    ),
                     contentPadding =
                         ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
                 ) {
-                    Icon(Icons.Rounded.Refresh, null)
+                    Icon(Icons.Rounded.Refresh, null, Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.check_for_updates),
-                        style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }

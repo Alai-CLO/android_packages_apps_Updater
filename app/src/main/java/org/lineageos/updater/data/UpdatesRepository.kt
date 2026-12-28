@@ -60,15 +60,6 @@ class UpdatesRepository(
             device = networkUpdatesRaw.firstNotNullOfOrNull {
                 it.device?.takeIf(String::isNotBlank)
             },
-            forum = networkUpdatesRaw.firstNotNullOfOrNull {
-                it.forum?.takeIf(String::isNotBlank)
-            },
-            telegram = networkUpdatesRaw.firstNotNullOfOrNull {
-                it.telegram?.takeIf(String::isNotBlank)
-            } ?: DeviceMetadata.DEFAULT_TELEGRAM,
-            paypal = networkUpdatesRaw.firstNotNullOfOrNull {
-                it.paypal?.takeIf(String::isNotBlank)
-            } ?: DeviceMetadata.DEFAULT_PAYPAL,
         )
 
         val networkUpdates = networkUpdatesRaw

@@ -103,8 +103,8 @@ private fun DeviceInfoBannerPreview() {
             androidVersion = "16",
             buildDate = "Feb 20",
             securityPatch = "Feb 2026",
-            maintainer = "GhostRX89",
-            device = "Nothing Phone(2)",
+            maintainer = "Maintainer",
+            device = "OnePlus Nord 4",
         )
     }
 }

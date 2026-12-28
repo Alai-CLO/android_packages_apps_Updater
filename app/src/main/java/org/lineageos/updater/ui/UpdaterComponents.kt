@@ -7,12 +7,13 @@
 
 package org.lineageos.updater.ui
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,16 +30,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,11 +46,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun updaterIsLight(): Boolean = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+
+@Composable
+fun updaterCanvasColor(): Color = MaterialTheme.colorScheme.surfaceContainer
+
+@Composable
+fun updaterCardColor(): Color = MaterialTheme.colorScheme.surfaceBright
+
+@Composable
+fun updaterElevatedCardColor(): Color = MaterialTheme.colorScheme.surfaceContainerHigh
+
+@Composable
+fun updaterChipColor(): Color = MaterialTheme.colorScheme.surfaceContainerLowest
+
+@Composable
+fun updaterCardBorder(): BorderStroke =
+    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 fun UpdaterEmblem(
@@ -61,20 +82,30 @@ fun UpdaterEmblem(
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
+    val shape = RoundedCornerShape(9.dp)
     Box(
-        modifier.clip(MaterialShapes.Cookie9Sided.toShape()).background(containerColor),
+        modifier
+            .clip(shape)
+            .background(containerColor)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, Modifier.fillMaxSize(0.45f), tint = contentColor)
+        Icon(icon, null, Modifier.fillMaxSize(0.5f), tint = contentColor)
     }
 }
 
 @Composable
 fun UpdaterSectionTitle(title: String, modifier: Modifier = Modifier) {
     Text(
-        title,
+        title.uppercase(),
         modifier.padding(horizontal = 4.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleLargeEmphasized,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.0.sp,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
     )
 }
 
@@ -84,13 +115,19 @@ fun UpdaterGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         UpdaterSectionTitle(title)
-        Column(
-            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-            content = content,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = updaterCardColor(),
+            border = updaterCardBorder(),
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                content = content,
+            )
+        }
     }
 }
 
@@ -100,7 +137,8 @@ fun UpdaterActionSurface(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape? = null,
-    color: Color = MaterialTheme.colorScheme.surfaceBright,
+    color: Color = updaterCardColor(),
+    border: BorderStroke? = updaterCardBorder(),
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -113,7 +151,7 @@ fun UpdaterActionSurface(
         )
     val corner by
         animateDpAsState(
-            if (pressed) 20.dp else 28.dp,
+            if (pressed) 12.dp else 14.dp,
             MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "card corner",
         )
@@ -127,6 +165,7 @@ fun UpdaterActionSurface(
         enabled = enabled,
         shape = shape ?: RoundedCornerShape(corner),
         color = color,
+        border = border,
         interactionSource = interactionSource,
         content = content,
     )
@@ -140,25 +179,41 @@ fun UpdaterActionRow(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
-    UpdaterActionSurface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(4.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .heightIn(min = 88.dp)
-                .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UpdaterEmblem(icon, Modifier.size(44.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    UpdaterActionSurface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(0.dp),
+        color = updaterCardColor(),
+        border = null,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 60.dp)
+                    .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UpdaterEmblem(icon, Modifier.size(34.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 )
             }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 61.dp, end = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
         }
     }
 }
@@ -179,69 +234,65 @@ fun UpdaterSwitchRow(
             when {
                 highlighted && checked -> colors.primaryContainer
                 highlighted -> colors.surfaceContainerHigh
-                else -> colors.surfaceBright
+                else -> updaterCardColor()
             },
             MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "switch card color",
         )
     val contentColor = if (highlighted && checked) colors.onPrimaryContainer else colors.onSurface
-    Surface(color = containerColor, contentColor = contentColor, shape = RoundedCornerShape(4.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .toggleable(
-                    value = checked,
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    enabled = enabled,
-                    role = Role.Switch,
-                    onValueChange = onCheckedChange,
-                )
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                Modifier.weight(1f).graphicsLayer { alpha = if (enabled) 1f else 0.38f },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+    Surface(
+        color = containerColor,
+        contentColor = contentColor,
+        shape = RoundedCornerShape(0.dp),
+        border = null,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .toggleable(
+                        value = checked,
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        enabled = enabled,
+                        role = Role.Switch,
+                        onValueChange = onCheckedChange,
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color =
-                        if (highlighted && checked) colors.onPrimaryContainer
-                        else colors.onSurfaceVariant,
+                Column(
+                    Modifier.weight(1f).graphicsLayer { alpha = if (enabled) 1f else 0.38f },
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            if (highlighted && checked) colors.onPrimaryContainer
+                            else colors.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = checked,
+                    onCheckedChange = null,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    colors =
+                        SwitchDefaults.colors(
+                            checkedThumbColor = colors.onPrimary,
+                            checkedTrackColor = colors.primary,
+                            uncheckedThumbColor = colors.onSurfaceVariant,
+                            uncheckedTrackColor = colors.surfaceContainerHighest,
+                            uncheckedBorderColor = colors.outline,
+                            disabledUncheckedBorderColor = Color.Transparent,
+                        ),
                 )
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                interactionSource = interactionSource,
-                thumbContent = {
-                    Crossfade(
-                        targetState = checked,
-                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                        label = "switch thumb",
-                    ) { isChecked ->
-                        Icon(
-                            if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
-                            null,
-                            Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                },
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = colors.onPrimary,
-                        checkedTrackColor = colors.primary,
-                        checkedIconColor = colors.primary,
-                        uncheckedThumbColor = colors.outline,
-                        uncheckedTrackColor = colors.surfaceContainerHighest,
-                        uncheckedBorderColor = Color.Transparent,
-                        uncheckedIconColor = colors.surfaceContainerHighest,
-                        disabledUncheckedBorderColor = Color.Transparent,
-                    ),
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
         }
     }

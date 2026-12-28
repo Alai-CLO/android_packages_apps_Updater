@@ -12,6 +12,7 @@
 package org.lineageos.updater.updates
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,10 +25,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.rounded.Android
@@ -37,12 +42,13 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -54,11 +60,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.android.settingslib.spa.debug.UiModePreviews
 import org.lineageos.updater.R
+import org.lineageos.updater.deviceinfo.DeviceInfoUtils
 import org.lineageos.updater.ui.UpdaterEmblem
 import org.lineageos.updater.ui.UpdaterTheme
+import org.lineageos.updater.ui.updaterCardBorder
+import org.lineageos.updater.ui.updaterCardColor
+import org.lineageos.updater.ui.updaterChipColor
+import org.lineageos.updater.ui.updaterElevatedCardColor
 import org.lineageos.updater.updates.action.UpdateAction
 import org.lineageos.updater.updates.action.UpdateActionType
 import org.lineageos.updater.updates.action.UpdateActions
@@ -80,7 +95,7 @@ fun UpdateItem(
     val colors = MaterialTheme.colorScheme
     val containerColor by
         animateColorAsState(
-            if (state.progress != null) colors.surfaceContainerHigh else colors.surfaceBright,
+            if (state.progress != null) updaterElevatedCardColor() else updaterCardColor(),
             MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "update surface",
         )
@@ -96,7 +111,12 @@ fun UpdateItem(
         )
     val expansionState =
         stringResource(if (expanded) R.string.updater_expanded else R.string.updater_collapsed)
-    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = containerColor) {
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        border = updaterCardBorder(),
+    ) {
         Column {
             Row(
                 Modifier.fillMaxWidth()
@@ -110,31 +130,48 @@ fun UpdateItem(
                                 .semantics { stateDescription = expansionState }
                         } else Modifier
                     )
-                    .padding(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 UpdaterEmblem(
                     if (state.isLocal) Icons.Rounded.Archive else Icons.Rounded.CloudDownload,
-                    Modifier.size(48.dp),
+                    Modifier.size(40.dp),
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(state.buildDate, style = MaterialTheme.typography.titleLargeEmphasized)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        state.buildDate,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     Text(
                         state.buildVersion,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.5.sp,
+                        ),
                         color = colors.onSurfaceVariant,
                     )
                     if (state.status.isNotEmpty()) {
                         Text(
-                            state.status,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.primary,
+                            state.status.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                letterSpacing = 0.8.sp,
+                            ),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
                         )
                     }
                 }
                 if (onExpandToggle != null) {
-                    Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(arrowRotation))
+                    Icon(
+                        Icons.Rounded.ExpandMore,
+                        null,
+                        Modifier.rotate(arrowRotation),
+                        tint = colors.onSurfaceVariant,
+                    )
                 }
             }
             AnimatedVisibility(
@@ -152,10 +189,11 @@ fun UpdateItem(
                             shrinkTowards = Alignment.Top,
                         ),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HorizontalDivider(color = colors.outlineVariant)
                     Column(
-                        Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         when (val progress = state.progress) {
                             is ProgressState.Determinate -> {
@@ -167,18 +205,21 @@ fun UpdateItem(
                                     )
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Text(
                                         "${progress.percent.toInt()}%",
-                                        style = MaterialTheme.typography.displaySmallEmphasized,
-                                        color = colors.primary,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.onSurface,
                                     )
                                     Column(Modifier.align(Alignment.CenterVertically)) {
                                         if (progress.downloadedSize.isNotEmpty()) {
                                             Text(
                                                 progress.downloadedSize,
-                                                style = MaterialTheme.typography.bodyMedium,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = FontFamily.Monospace,
+                                                ),
                                             )
                                         }
                                         if (progress.eta.isNotEmpty()) {
@@ -190,24 +231,19 @@ fun UpdateItem(
                                         }
                                     }
                                 }
-                                LinearWavyProgressIndicator(
+                                LinearProgressIndicator(
                                     progress = { fraction },
                                     modifier = Modifier.fillMaxWidth(),
-                                    waveSpeed =
-                                        if (
-                                            state.actions.primary.type ==
-                                                UpdateActionType.RESUME_DOWNLOAD ||
-                                                state.actions.primary.type ==
-                                                    UpdateActionType.RESUME_INSTALL
-                                        ) {
-                                            0.dp
-                                        } else
-                                            WavyProgressIndicatorDefaults
-                                                .LinearDeterminateWavelength,
+                                    color = colors.primary,
+                                    trackColor = updaterChipColor(),
                                 )
                             }
                             ProgressState.Indeterminate -> {
-                                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = colors.primary,
+                                    trackColor = updaterChipColor(),
+                                )
                             }
                             null -> {
                                 UpdateDetail(
@@ -227,14 +263,21 @@ fun UpdateItem(
                                     )
                                 }
                                 Surface(
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = colors.secondaryContainer,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = updaterChipColor(),
+                                    border = updaterCardBorder(),
                                 ) {
                                     Row(
-                                        Modifier.padding(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        Modifier.fillMaxWidth().padding(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(Icons.Rounded.Info, null, Modifier.size(20.dp))
+                                        Icon(
+                                            Icons.Rounded.Info,
+                                            null,
+                                            Modifier.size(18.dp),
+                                            tint = colors.onSurfaceVariant,
+                                        )
                                         Text(
                                             if (
                                                 state.installNote ==
@@ -245,7 +288,37 @@ fun UpdateItem(
                                                     stringResource(R.string.brand_name),
                                                 )
                                             } else stringResource(state.installNote),
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                // Changelog link button only (no inline changelog text on card).
+                                if (!state.isLocal) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val url = context.getString(
+                                                R.string.menu_changelog_url,
+                                                DeviceInfoUtils.device,
+                                            )
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, url.toUri())
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = updaterCardBorder(),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.Article,
+                                            null,
+                                            Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            stringResource(R.string.show_changelog),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
                                         )
                                     }
                                 }
